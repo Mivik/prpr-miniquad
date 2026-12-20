@@ -1844,6 +1844,13 @@ impl Buffer {
         ctx.cache.store_buffer_binding(gl_target);
         ctx.cache
             .bind_buffer(gl_target, self.gl_buf, self.index_type);
+        #[cfg(target_env = "ohos")]
+        unsafe {
+            // Buffer orphaning: avoid implicit CPU-GPU sync stalls on mobile TBDR drivers
+            // when updating an in-flight streaming VBO/IBO with glBufferSubData.
+            glBufferData(gl_target, size as _, data.as_ptr() as *const _, GL_STREAM_DRAW);
+        }
+        #[cfg(not(target_env = "ohos"))]
         unsafe { glBufferSubData(gl_target, 0, size as _, data.as_ptr() as *const _) };
         ctx.cache.restore_buffer_binding(gl_target);
     }

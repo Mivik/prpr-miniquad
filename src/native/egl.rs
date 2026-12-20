@@ -327,13 +327,31 @@ pub unsafe fn create_egl_context(
     if !exact_cfg_found {
         config = available_cfgs[0];
     }
-    let ctx_attributes = vec![EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE];
-    let context = (egl.eglCreateContext.unwrap())(
-        display,
-        config,
-        /* EGL_NO_CONTEXT */ null_mut(),
-        ctx_attributes.as_ptr() as _,
-    );
+    let mut context = {
+        #[cfg(target_env = "ohos")]
+        {
+            let ctx_attributes_gles3 = vec![EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE];
+            (egl.eglCreateContext.unwrap())(
+                display,
+                config,
+                /* EGL_NO_CONTEXT */ null_mut(),
+                ctx_attributes_gles3.as_ptr() as _,
+            )
+        }
+        #[cfg(not(target_env = "ohos"))]
+        {
+            null_mut()
+        }
+    };
+    if context.is_null() {
+        let ctx_attributes = vec![EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE];
+        context = (egl.eglCreateContext.unwrap())(
+            display,
+            config,
+            /* EGL_NO_CONTEXT */ null_mut(),
+            ctx_attributes.as_ptr() as _,
+        );
+    }
     if context.is_null() {
         return Err(EglError::CreateContextFailed);
     }
